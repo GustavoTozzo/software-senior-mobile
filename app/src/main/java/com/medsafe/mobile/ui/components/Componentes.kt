@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -108,6 +109,7 @@ fun CampoDeTexto(
     tipoTeclado: KeyboardType = KeyboardType.Text,
     erro: String? = null,
     ehSenha: Boolean = false,
+    testTag: String? = null,
 ) {
     var senhaVisivel by remember { mutableStateOf(false) }
 
@@ -144,7 +146,7 @@ fun CampoDeTexto(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outline,
             ),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = if (testTag != null) Modifier.fillMaxWidth().testTag(testTag) else Modifier.fillMaxWidth(),
         )
     }
 }

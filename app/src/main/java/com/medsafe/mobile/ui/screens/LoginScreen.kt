@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -101,6 +102,7 @@ fun LoginScreen(
                 aoAlterar = { nome = it },
                 placeholder = "Maria da Silva",
                 erro = estado.errosPorCampo["nome"],
+                testTag = "campo_nome",
             )
         }
         CampoDeTexto(
@@ -110,6 +112,7 @@ fun LoginScreen(
             placeholder = "(11) 99999-0000",
             tipoTeclado = KeyboardType.Phone,
             erro = estado.errosPorCampo["telefone"],
+            testTag = "campo_telefone",
         )
         if (modoCadastro) {
             CampoDeTexto(
@@ -119,6 +122,7 @@ fun LoginScreen(
                 placeholder = "72",
                 tipoTeclado = KeyboardType.Number,
                 erro = estado.errosPorCampo["idade"],
+                testTag = "campo_idade",
             )
             Text("Como você vai usar o app?", style = MaterialTheme.typography.labelLarge)
             FlowRow(
@@ -143,6 +147,7 @@ fun LoginScreen(
             placeholder = if (modoCadastro) "Pelo menos 6 caracteres" else "Sua senha",
             ehSenha = true,
             erro = estado.errosPorCampo["senha"],
+            testTag = "campo_senha",
         )
 
         estado.erro?.let { MensagemDeErro(it) }
@@ -158,7 +163,8 @@ fun LoginScreen(
             enabled = !estado.carregando,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 60.dp),
+                .heightIn(min = 60.dp)
+                .testTag("botao_entrar"),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
