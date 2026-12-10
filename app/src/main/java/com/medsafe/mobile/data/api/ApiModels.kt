@@ -57,6 +57,17 @@ data class MedicamentoResponse(
     val proximaRetirada: String? = null,
 )
 
+/** Medicamento do catalogo, achado pelo codigo de barras da caixa. */
+data class CatalogoResponse(
+    val codigoBarras: String,
+    val nome: String,
+    val marca: String? = null,
+    val apresentacao: String? = null,
+    val quantidadeNaCaixa: Int? = null,
+    val indicacao: String? = null,
+    val farmaciaPopular: Boolean = true,
+)
+
 /** Registro de uma retirada na Farmacia Popular: a data (do aparelho) e as unidades recebidas. */
 data class RetiradaRequest(
     val data: String,

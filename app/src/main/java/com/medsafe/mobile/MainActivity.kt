@@ -1,7 +1,6 @@
 package com.medsafe.mobile
 
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -22,12 +21,14 @@ import com.medsafe.mobile.ui.screens.ContatosScreen
 import com.medsafe.mobile.ui.screens.DashboardScreen
 import com.medsafe.mobile.ui.screens.HistoricoScreen
 import com.medsafe.mobile.ui.screens.LoginScreen
+import com.medsafe.mobile.ui.screens.RemediosScreen
 import com.medsafe.mobile.ui.theme.MedSafeSeniorTheme
 
 private object Rotas {
     const val LOGIN = "login"
     const val DASHBOARD = "dashboard"
     const val CADASTRO_MEDICAMENTO = "cadastro_medicamento"
+    const val REMEDIOS = "remedios"
     const val HISTORICO = "historico"
     const val CONTATOS = "contatos"
     const val CONFIGURACOES = "configuracoes"
@@ -47,7 +48,8 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Navegacao do app: Login -> Dashboard <-> Historico <-> Contatos, e Dashboard -> Cadastro de Medicamento e Ajustes.
+ * Navegacao do app: Login -> Dashboard <-> Remedios <-> Historico <-> Contatos, e Dashboard/Remedios -> Cadastro de
+ * Medicamento, e Dashboard -> Ajustes.
  * Quem esta logado entra direto no Dashboard; ao sair (ou quando o servidor recusa o token
  * expirado) a pilha e limpa e o app volta para o Login.
  */
@@ -80,8 +82,10 @@ fun MedSafeSeniorApp(navController: NavHostController = rememberNavController())
                 popUpTo(Rotas.DASHBOARD)
                 launchSingleTop = true
             }
-            DestinoPrincipal.REMEDIOS ->
-                Toast.makeText(contexto, "Esta tela chega nas próximas entregas", Toast.LENGTH_SHORT).show()
+            DestinoPrincipal.REMEDIOS -> navController.navigate(Rotas.REMEDIOS) {
+                popUpTo(Rotas.DASHBOARD)
+                launchSingleTop = true
+            }
         }
     }
 
@@ -106,6 +110,12 @@ fun MedSafeSeniorApp(navController: NavHostController = rememberNavController())
             CadastroMedicamentoScreen(
                 aoVoltar = { navController.popBackStack() },
                 aoSalvar = { navController.popBackStack() },
+            )
+        }
+        composable(Rotas.REMEDIOS) {
+            RemediosScreen(
+                aoAdicionarMedicamento = { navController.navigate(Rotas.CADASTRO_MEDICAMENTO) },
+                aoNavegar = aoNavegar,
             )
         }
         composable(Rotas.HISTORICO) {

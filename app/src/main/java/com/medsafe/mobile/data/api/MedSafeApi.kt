@@ -30,6 +30,13 @@ interface MedSafeApi {
         @Body corpo: MedicamentoRequest,
     ): Response<MedicamentoResponse>
 
+    @DELETE("api/medicamentos/{id}")
+    suspend fun excluirMedicamento(@Path("id") id: Long): Response<Unit>
+
+    /** Procura no catalogo (ex.: lista da Farmacia Popular) o medicamento do codigo de barras; 404 se nao houver. */
+    @GET("api/catalogo-medicamentos/{codigoBarras}")
+    suspend fun catalogo(@Path("codigoBarras") codigoBarras: String): Response<CatalogoResponse>
+
     @POST("api/medicamentos/{id}/retirada")
     suspend fun registrarRetirada(
         @Path("id") id: Long,

@@ -1,6 +1,7 @@
 package com.medsafe.mobile
 
 import com.medsafe.mobile.data.api.AuthResponse
+import com.medsafe.mobile.data.api.CatalogoResponse
 import com.medsafe.mobile.data.api.ContatoEmergenciaRequest
 import com.medsafe.mobile.data.api.ContatoEmergenciaResponse
 import com.medsafe.mobile.data.api.FarmaciaRequest
@@ -45,6 +46,10 @@ class FakeMedSafeApi : MedSafeApi {
     override suspend fun criarMedicamento(corpo: MedicamentoRequest): Response<MedicamentoResponse> =
         throw UnsupportedOperationException("nao usado neste teste")
     override suspend fun atualizarMedicamento(id: Long, corpo: MedicamentoRequest): Response<MedicamentoResponse> =
+        throw UnsupportedOperationException("nao usado neste teste")
+    override suspend fun excluirMedicamento(id: Long): Response<Unit> =
+        throw UnsupportedOperationException("nao usado neste teste")
+    override suspend fun catalogo(codigoBarras: String): Response<CatalogoResponse> =
         throw UnsupportedOperationException("nao usado neste teste")
     override suspend fun registrarRetirada(id: Long, corpo: RetiradaRequest): Response<MedicamentoResponse> =
         throw UnsupportedOperationException("nao usado neste teste")

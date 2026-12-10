@@ -18,6 +18,8 @@ class AppViewModelFactory(private val container: AppContainer) : ViewModelProvid
             DashboardViewModel(container.repository, container.alarmes, container.preferencias) as T
         modelClass.isAssignableFrom(CadastroMedicamentoViewModel::class.java) ->
             CadastroMedicamentoViewModel(container.repository) as T
+        modelClass.isAssignableFrom(RemediosViewModel::class.java) ->
+            RemediosViewModel(container.repository, container.alarmes, container.preferencias) as T
         modelClass.isAssignableFrom(HistoricoViewModel::class.java) ->
             HistoricoViewModel(container.repository) as T
         modelClass.isAssignableFrom(ContatosViewModel::class.java) ->

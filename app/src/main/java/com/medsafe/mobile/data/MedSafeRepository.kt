@@ -2,6 +2,7 @@ package com.medsafe.mobile.data
 
 import com.google.gson.Gson
 import com.medsafe.mobile.data.api.AuthResponse
+import com.medsafe.mobile.data.api.CatalogoResponse
 import com.medsafe.mobile.data.api.ContatoEmergenciaRequest
 import com.medsafe.mobile.data.api.ContatoEmergenciaResponse
 import com.medsafe.mobile.data.api.ErroApiResponse
@@ -18,6 +19,7 @@ import com.medsafe.mobile.data.api.StatusRequest
 import com.medsafe.mobile.model.ContatoEmergencia
 import com.medsafe.mobile.model.Dose
 import com.medsafe.mobile.model.Farmacia
+import com.medsafe.mobile.model.ItemDoCatalogo
 import com.medsafe.mobile.model.Medicamento
 import com.medsafe.mobile.model.Sessao
 import com.medsafe.mobile.model.StatusDose
@@ -86,6 +88,16 @@ class MedSafeRepository(
         )
         return chamar { api.criarMedicamento(corpo) }.mapear { it.paraModelo() }
     }
+
+    /** Remove o remedio (e, no servidor, o historico de doses dele). */
+    suspend fun excluirMedicamento(id: Long): Resultado<Unit> = chamar(valorSeVazio = { Unit }) { api.excluirMedicamento(id) }
+
+    /** Procura o codigo de barras no catalogo. "Nao esta na lista" nao e erro: devolve sucesso sem item. */
+    suspend fun consultarCatalogo(codigoBarras: String): Resultado<ItemDoCatalogo?> =
+        when (val resultado = chamar { api.catalogo(codigoBarras) }) {
+            is Resultado.Sucesso -> Resultado.Sucesso(resultado.dados.paraModelo())
+            is Resultado.Erro -> if (resultado.codigoHttp == 404) Resultado.Sucesso(null) else resultado
+        }
 
     /** Soma as unidades compradas ao estoque do medicamento (o servidor recalcula os dias restantes). */
     suspend fun reporEstoque(medicamento: Medicamento, unidades: Int): Resultado<Medicamento> {
@@ -202,6 +214,14 @@ class MedSafeRepository(
         ultimaRetirada = ultimaRetirada?.let { LocalDate.parse(it) },
         intervaloRetiradaDias = intervaloRetiradaDias,
         proximaRetirada = proximaRetirada?.let { LocalDate.parse(it) },
+    )
+
+    private fun CatalogoResponse.paraModelo() = ItemDoCatalogo(
+        nome = nome,
+        marca = marca,
+        apresentacao = apresentacao,
+        quantidadeNaCaixa = quantidadeNaCaixa,
+        indicacao = indicacao,
     )
 
     private fun FarmaciaResponse.paraModelo() = Farmacia(
