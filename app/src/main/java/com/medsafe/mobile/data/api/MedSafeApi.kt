@@ -30,6 +30,14 @@ interface MedSafeApi {
         @Body corpo: MedicamentoRequest,
     ): Response<MedicamentoResponse>
 
+    /** Situacao de cada dia do mes (AAAA-MM) ate "agora" (data e hora do aparelho) para o calendario do historico. */
+    @GET("api/medicamentos/{id}/calendario")
+    suspend fun calendario(
+        @Path("id") id: Long,
+        @Query("mes") mes: String,
+        @Query("agora") agora: String,
+    ): Response<CalendarioResponse>
+
     @DELETE("api/medicamentos/{id}")
     suspend fun excluirMedicamento(@Path("id") id: Long): Response<Unit>
 

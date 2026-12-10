@@ -57,6 +57,18 @@ data class MedicamentoResponse(
     val proximaRetirada: String? = null,
 )
 
+data class CalendarioResponse(
+    val mes: String,
+    val dias: List<DiaCalendarioResponse>,
+)
+
+data class DiaCalendarioResponse(
+    val data: String,
+    val previstas: Int,
+    val tomadas: Int,
+    val situacao: String,
+)
+
 /** Medicamento do catalogo, achado pelo codigo de barras da caixa. */
 data class CatalogoResponse(
     val codigoBarras: String,

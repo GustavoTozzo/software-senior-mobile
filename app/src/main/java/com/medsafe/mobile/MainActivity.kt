@@ -11,11 +11,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.medsafe.mobile.ui.components.DestinoPrincipal
 import com.medsafe.mobile.ui.screens.CadastroMedicamentoScreen
+import com.medsafe.mobile.ui.screens.CalendarioDoRemedioScreen
 import com.medsafe.mobile.ui.screens.ConfiguracoesScreen
 import com.medsafe.mobile.ui.screens.ContatosScreen
 import com.medsafe.mobile.ui.screens.DashboardScreen
@@ -31,6 +34,7 @@ private object Rotas {
     const val REMEDIOS = "remedios"
     const val HISTORICO = "historico"
     const val CONTATOS = "contatos"
+    const val CALENDARIO = "calendario/{id}"
     const val CONFIGURACOES = "configuracoes"
 }
 
@@ -48,7 +52,7 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Navegacao do app: Login -> Dashboard <-> Remedios <-> Historico <-> Contatos, e Dashboard/Remedios -> Cadastro de
+ * Navegacao do app: Login -> Dashboard <-> Remedios <-> Historico (-> Calendario do remedio) <-> Contatos, e Dashboard/Remedios -> Cadastro de
  * Medicamento, e Dashboard -> Ajustes.
  * Quem esta logado entra direto no Dashboard; ao sair (ou quando o servidor recusa o token
  * expirado) a pilha e limpa e o app volta para o Login.
@@ -119,7 +123,16 @@ fun MedSafeSeniorApp(navController: NavHostController = rememberNavController())
             )
         }
         composable(Rotas.HISTORICO) {
-            HistoricoScreen(aoNavegar = aoNavegar)
+            HistoricoScreen(
+                aoNavegar = aoNavegar,
+                aoAbrirCalendario = { id -> navController.navigate("calendario/$id") },
+            )
+        }
+        composable(Rotas.CALENDARIO, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entrada ->
+            CalendarioDoRemedioScreen(
+                medicamentoId = entrada.arguments?.getLong("id") ?: 0L,
+                aoVoltar = { navController.popBackStack() },
+            )
         }
         composable(Rotas.CONTATOS) {
             ContatosScreen(aoNavegar = aoNavegar)

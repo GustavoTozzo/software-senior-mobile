@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
@@ -29,6 +30,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.medsafe.mobile.model.Dose
+import com.medsafe.mobile.model.Medicamento
 import com.medsafe.mobile.model.StatusDose
 import com.medsafe.mobile.ui.components.BottomNavBar
 import com.medsafe.mobile.ui.components.Carregando
@@ -68,12 +73,18 @@ private val FormatoDia: DateTimeFormatter =
 @Composable
 fun HistoricoScreen(
     aoNavegar: (DestinoPrincipal) -> Unit,
+    aoAbrirCalendario: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HistoricoViewModel = viewModel(factory = rememberViewModelFactory()),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
 
-    LaunchedEffect(Unit) { viewModel.carregar() }
+    var porRemedio by rememberSaveable { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        viewModel.carregar()
+        viewModel.carregarMedicamentos()
+    }
 
     Scaffold(
         modifier = modifier,
@@ -87,6 +98,36 @@ fun HistoricoScreen(
                     color = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.fillMaxWidth().padding(20.dp).semantics { heading() },
                 )
+            }
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp),
+            ) {
+                OpcaoSelecionavel(
+                    rotulo = "Por remédio",
+                    selecionado = porRemedio,
+                    aoSelecionar = { porRemedio = true },
+                    modifier = Modifier.weight(1f),
+                )
+                OpcaoSelecionavel(
+                    rotulo = "Por dia",
+                    selecionado = !porRemedio,
+                    aoSelecionar = { porRemedio = false },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            if (porRemedio) {
+                ListaDeRemedios(
+                    carregando = estado.carregandoMedicamentos,
+                    medicamentos = estado.medicamentos,
+                    erro = estado.erroMedicamentos,
+                    aoTentarDeNovo = viewModel::carregarMedicamentos,
+                    aoAbrirCalendario = aoAbrirCalendario,
+                )
+                return@Column
             }
 
             FlowRow(
@@ -140,6 +181,74 @@ fun HistoricoScreen(
                         )
                     }
                     items(doses, key = { it.id }) { dose -> LinhaDoHistorico(dose) }
+                }
+            }
+        }
+    }
+}
+
+/** Visao "por remedio": cada remedio e um cartao que abre o calendario dele. */
+@Composable
+private fun ListaDeRemedios(
+    carregando: Boolean,
+    medicamentos: List<Medicamento>,
+    erro: String?,
+    aoTentarDeNovo: () -> Unit,
+    aoAbrirCalendario: (Long) -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Text(
+                text = "Toque em um remédio para ver, no calendário, os dias em que você tomou.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        erro?.let {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MensagemDeErro(it)
+                    OutlinedButton(onClick = aoTentarDeNovo) { Text("Tentar de novo") }
+                }
+            }
+        }
+        if (carregando) {
+            item { Carregando() }
+        } else if (medicamentos.isEmpty() && erro == null) {
+            item {
+                Text(
+                    text = "Você ainda não cadastrou remédios.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        items(medicamentos, key = { it.id }) { medicamento ->
+            Surface(
+                onClick = { aoAbrirCalendario(medicamento.id) },
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.semantics { contentDescription = "Ver o calendário de ${medicamento.nome}" },
+            ) {
+                Row(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = medicamento.nome,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Text(
+                            text = "Ver calendário",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }

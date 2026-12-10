@@ -17,11 +17,13 @@ import com.medsafe.mobile.data.api.RegistroRequest
 import com.medsafe.mobile.data.api.RetiradaRequest
 import com.medsafe.mobile.data.api.StatusRequest
 import com.medsafe.mobile.model.ContatoEmergencia
+import com.medsafe.mobile.model.DiaDoCalendario
 import com.medsafe.mobile.model.Dose
 import com.medsafe.mobile.model.Farmacia
 import com.medsafe.mobile.model.ItemDoCatalogo
 import com.medsafe.mobile.model.Medicamento
 import com.medsafe.mobile.model.Sessao
+import com.medsafe.mobile.model.SituacaoDoDia
 import com.medsafe.mobile.model.StatusDose
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +32,7 @@ import java.io.IOException
 import java.net.SocketTimeoutException
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.YearMonth
 
 /** Unico ponto de acesso do app a API: converte respostas em modelos e erros em mensagens. */
 class MedSafeRepository(
@@ -88,6 +91,16 @@ class MedSafeRepository(
         )
         return chamar { api.criarMedicamento(corpo) }.mapear { it.paraModelo() }
     }
+
+    /** Situacao de cada dia do mes para o calendario do remedio; dias sem situacao (ainda sem cor) nao vem na lista. */
+    suspend fun calendario(medicamentoId: Long, mes: YearMonth): Resultado<List<DiaDoCalendario>> =
+        chamar { api.calendario(medicamentoId, mes.toString(), LocalDateTime.now().withNano(0).toString()) }
+            .mapear { resposta ->
+                resposta.dias.mapNotNull { dia ->
+                    val situacao = runCatching { SituacaoDoDia.valueOf(dia.situacao) }.getOrNull() ?: return@mapNotNull null
+                    DiaDoCalendario(LocalDate.parse(dia.data), dia.previstas, dia.tomadas, situacao)
+                }
+            }
 
     /** Remove o remedio (e, no servidor, o historico de doses dele). */
     suspend fun excluirMedicamento(id: Long): Resultado<Unit> = chamar(valorSeVazio = { Unit }) { api.excluirMedicamento(id) }
