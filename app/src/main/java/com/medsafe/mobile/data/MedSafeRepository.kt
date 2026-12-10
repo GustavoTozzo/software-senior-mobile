@@ -102,6 +102,34 @@ class MedSafeRepository(
                 }
             }
 
+    /** Salva as alteracoes de um remedio ja cadastrado (nome, codigo de barras, estoque, horarios e Farmacia Popular). */
+    suspend fun atualizarMedicamento(
+        id: Long,
+        nome: String,
+        codigoBarras: String?,
+        quantidade: Int,
+        frequencia: String,
+        horarios: List<String>,
+        farmaciaPopular: Boolean,
+        ultimaRetirada: LocalDate?,
+        intervaloRetiradaDias: Int,
+    ): Resultado<Medicamento> {
+        val usuarioId = sessionStore.sessao.value?.usuarioId
+            ?: return Resultado.Erro("Sessão expirada. Entre novamente.", 401)
+        val corpo = MedicamentoRequest(
+            usuarioId = usuarioId,
+            nomeComercial = nome,
+            codigoBarras = codigoBarras?.takeIf { it.isNotBlank() },
+            quantidadeAtual = quantidade,
+            doseFrequencia = frequencia,
+            horariosProgramados = horarios.joinToString(","),
+            farmaciaPopular = farmaciaPopular,
+            ultimaRetirada = ultimaRetirada?.toString(),
+            intervaloRetiradaDias = intervaloRetiradaDias,
+        )
+        return chamar { api.atualizarMedicamento(id, corpo) }.mapear { it.paraModelo() }
+    }
+
     /** Remove o remedio (e, no servidor, o historico de doses dele). */
     suspend fun excluirMedicamento(id: Long): Resultado<Unit> = chamar(valorSeVazio = { Unit }) { api.excluirMedicamento(id) }
 

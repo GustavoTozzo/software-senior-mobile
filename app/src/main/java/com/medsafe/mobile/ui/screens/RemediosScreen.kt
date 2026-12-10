@@ -51,6 +51,7 @@ import com.medsafe.mobile.ui.viewmodel.rememberViewModelFactory
 @Composable
 fun RemediosScreen(
     aoAdicionarMedicamento: () -> Unit,
+    aoEditarMedicamento: (Long) -> Unit,
     aoNavegar: (DestinoPrincipal) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: RemediosViewModel = viewModel(factory = rememberViewModelFactory()),
@@ -113,6 +114,7 @@ fun RemediosScreen(
                     CartaoDeRemedio(
                         medicamento = medicamento,
                         removendo = estado.removendoId == medicamento.id,
+                        aoEditar = { aoEditarMedicamento(medicamento.id) },
                         aoRemover = { paraRemover = medicamento },
                     )
                 }
@@ -140,7 +142,7 @@ fun RemediosScreen(
 }
 
 @Composable
-private fun CartaoDeRemedio(medicamento: Medicamento, removendo: Boolean, aoRemover: () -> Unit) {
+private fun CartaoDeRemedio(medicamento: Medicamento, removendo: Boolean, aoEditar: () -> Unit, aoRemover: () -> Unit) {
     val emFalta = medicamento.estoqueBaixo
     val corDoTexto = if (emFalta) MedSafeOnWarningContainer else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
@@ -181,10 +183,16 @@ private fun CartaoDeRemedio(medicamento: Medicamento, removendo: Boolean, aoRemo
                     )
                 }
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 if (removendo) {
                     CircularProgressIndicator(modifier = Modifier.size(32.dp), strokeWidth = 3.dp)
                 } else {
+                    TextButton(
+                        onClick = aoEditar,
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Editar ${medicamento.nome}" },
+                    ) {
+                        Text("Editar", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                    }
                     TextButton(
                         onClick = aoRemover,
                         modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Remover ${medicamento.nome}" },

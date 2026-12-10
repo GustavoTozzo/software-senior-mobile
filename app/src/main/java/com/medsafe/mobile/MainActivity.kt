@@ -32,6 +32,7 @@ private object Rotas {
     const val DASHBOARD = "dashboard"
     const val CADASTRO_MEDICAMENTO = "cadastro_medicamento"
     const val REMEDIOS = "remedios"
+    const val EDITAR_MEDICAMENTO = "editar_medicamento/{id}"
     const val HISTORICO = "historico"
     const val CONTATOS = "contatos"
     const val CALENDARIO = "calendario/{id}"
@@ -116,9 +117,17 @@ fun MedSafeSeniorApp(navController: NavHostController = rememberNavController())
                 aoSalvar = { navController.popBackStack() },
             )
         }
+        composable(Rotas.EDITAR_MEDICAMENTO, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entrada ->
+            CadastroMedicamentoScreen(
+                medicamentoId = entrada.arguments?.getLong("id"),
+                aoVoltar = { navController.popBackStack() },
+                aoSalvar = { navController.popBackStack() },
+            )
+        }
         composable(Rotas.REMEDIOS) {
             RemediosScreen(
                 aoAdicionarMedicamento = { navController.navigate(Rotas.CADASTRO_MEDICAMENTO) },
+                aoEditarMedicamento = { id -> navController.navigate("editar_medicamento/$id") },
                 aoNavegar = aoNavegar,
             )
         }

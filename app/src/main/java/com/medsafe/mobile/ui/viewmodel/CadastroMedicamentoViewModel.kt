@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.medsafe.mobile.data.MedSafeRepository
 import com.medsafe.mobile.data.Resultado
 import com.medsafe.mobile.model.Catalogo
+import com.medsafe.mobile.model.Medicamento
 import com.medsafe.mobile.model.FarmaciaPopular
 import com.medsafe.mobile.model.Telefones
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,9 @@ data class CadastroUiState(
     val consultandoCatalogo: Boolean = false,
     val avisoDoCatalogo: String? = null,
     val catalogoEncontrou: Boolean = false,
+    /** Id do remedio que esta sendo editado; null no cadastro de um remedio novo. */
+    val editandoId: Long? = null,
+    val carregandoEdicao: Boolean = false,
     val salvando: Boolean = false,
     val erro: String? = null,
     val errosPorCampo: Map<String, String> = emptyMap(),
@@ -44,6 +48,39 @@ class CadastroMedicamentoViewModel(private val repositorio: MedSafeRepository) :
 
     private val _estado = MutableStateFlow(CadastroUiState())
     val estado: StateFlow<CadastroUiState> = _estado.asStateFlow()
+
+    /** Abre o cadastro ja preenchido com os dados do remedio, para a pessoa corrigir o que estiver errado. */
+    fun carregarParaEdicao(id: Long) {
+        if (_estado.value.editandoId == id) return
+        viewModelScope.launch {
+            _estado.update { it.copy(editandoId = id, carregandoEdicao = true, erro = null) }
+            when (val resultado = repositorio.medicamentos()) {
+                is Resultado.Sucesso -> {
+                    val remedio = resultado.dados.firstOrNull { it.id == id }
+                    if (remedio == null) {
+                        _estado.update { it.copy(carregandoEdicao = false, erro = "Não encontramos esse remédio. Volte e tente de novo.") }
+                    } else {
+                        _estado.update { preenchido(it, remedio) }
+                    }
+                }
+                is Resultado.Erro -> _estado.update { it.copy(carregandoEdicao = false, erro = resultado.mensagem) }
+            }
+        }
+    }
+
+    private fun preenchido(atual: CadastroUiState, remedio: Medicamento) = atual.copy(
+        carregandoEdicao = false,
+        nome = remedio.nome,
+        codigoBarras = remedio.codigoBarras.orEmpty(),
+        quantidade = remedio.quantidade,
+        frequencia = Frequencia.entries.firstOrNull { it.rotulo == remedio.frequencia }
+            ?: Frequencia.entries.firstOrNull { it.horariosSugeridos.size == remedio.horarios.size }
+            ?: Frequencia.UMA_VEZ,
+        horarios = remedio.horarios.sorted(),
+        farmaciaPopular = remedio.farmaciaPopular,
+        ultimaRetirada = remedio.ultimaRetirada ?: LocalDate.now(),
+        prazoEmDias = remedio.intervaloRetiradaDias,
+    )
 
     fun alterarNome(nome: String) = _estado.update { it.copy(nome = nome, errosPorCampo = it.errosPorCampo - "nomeComercial") }
 
@@ -125,16 +162,31 @@ class CadastroMedicamentoViewModel(private val repositorio: MedSafeRepository) :
 
         viewModelScope.launch {
             _estado.update { it.copy(salvando = true, erro = null, errosPorCampo = emptyMap()) }
-            val resultado = repositorio.criarMedicamento(
-                nome = atual.nome.trim(),
-                codigoBarras = atual.codigoBarras,
-                quantidade = atual.quantidade,
-                frequencia = atual.frequencia.rotulo,
-                horarios = atual.horarios,
-                farmaciaPopular = atual.farmaciaPopular,
-                ultimaRetirada = if (atual.farmaciaPopular) atual.ultimaRetirada else null,
-                intervaloRetiradaDias = atual.prazoEmDias,
-            )
+            val idEditado = atual.editandoId
+            val resultado = if (idEditado == null) {
+                repositorio.criarMedicamento(
+                    nome = atual.nome.trim(),
+                    codigoBarras = atual.codigoBarras,
+                    quantidade = atual.quantidade,
+                    frequencia = atual.frequencia.rotulo,
+                    horarios = atual.horarios,
+                    farmaciaPopular = atual.farmaciaPopular,
+                    ultimaRetirada = if (atual.farmaciaPopular) atual.ultimaRetirada else null,
+                    intervaloRetiradaDias = atual.prazoEmDias,
+                )
+            } else {
+                repositorio.atualizarMedicamento(
+                    id = idEditado,
+                    nome = atual.nome.trim(),
+                    codigoBarras = atual.codigoBarras,
+                    quantidade = atual.quantidade,
+                    frequencia = atual.frequencia.rotulo,
+                    horarios = atual.horarios,
+                    farmaciaPopular = atual.farmaciaPopular,
+                    ultimaRetirada = if (atual.farmaciaPopular) atual.ultimaRetirada else null,
+                    intervaloRetiradaDias = atual.prazoEmDias,
+                )
+            }
             when (resultado) {
                 is Resultado.Sucesso -> _estado.update { it.copy(salvando = false, salvo = true) }
                 is Resultado.Erro -> _estado.update {

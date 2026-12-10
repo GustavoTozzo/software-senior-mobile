@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.medsafe.mobile.model.FarmaciaPopular
 import com.medsafe.mobile.ui.components.CampoDeTexto
+import com.medsafe.mobile.ui.components.Carregando
 import com.medsafe.mobile.ui.components.LinhaComChave
 import com.medsafe.mobile.ui.components.MensagemDeErro
 import com.medsafe.mobile.ui.components.OpcaoSelecionavel
@@ -76,15 +78,20 @@ fun CadastroMedicamentoScreen(
     aoVoltar: () -> Unit,
     aoSalvar: () -> Unit,
     modifier: Modifier = Modifier,
+    medicamentoId: Long? = null,
     viewModel: CadastroMedicamentoViewModel = viewModel(factory = rememberViewModelFactory()),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     var escaneando by remember { mutableStateOf(false) }
     val contexto = LocalContext.current
 
+    LaunchedEffect(medicamentoId) { medicamentoId?.let(viewModel::carregarParaEdicao) }
+
+    val editando = medicamentoId != null
+
     LaunchedEffect(estado.salvo) {
         if (estado.salvo) {
-            Toast.makeText(contexto, "Remédio salvo", Toast.LENGTH_SHORT).show()
+            Toast.makeText(contexto, if (editando) "Alterações salvas" else "Remédio salvo", Toast.LENGTH_SHORT).show()
             aoSalvar()
         }
     }
@@ -107,7 +114,7 @@ fun CadastroMedicamentoScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text("Novo medicamento") },
+                title = { Text(if (editando) "Editar medicamento" else "Novo medicamento") },
                 navigationIcon = {
                     IconButton(onClick = aoVoltar) {
                         Icon(Icons.Filled.ArrowBack, contentDescription = "Voltar")
@@ -124,9 +131,10 @@ fun CadastroMedicamentoScreen(
             Surface(shadowElevation = 4.dp) {
                 Button(
                     onClick = viewModel::salvar,
-                    enabled = !estado.salvando,
+                    enabled = !estado.salvando && !estado.carregandoEdicao,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .navigationBarsPadding()
                         .padding(20.dp)
                         .heightIn(min = 60.dp),
                     shape = RoundedCornerShape(14.dp),
@@ -142,7 +150,7 @@ fun CadastroMedicamentoScreen(
                             modifier = Modifier.size(28.dp),
                         )
                     } else {
-                        Text("Salvar medicamento", style = MaterialTheme.typography.titleLarge)
+                        Text(if (editando) "Salvar alterações" else "Salvar medicamento", style = MaterialTheme.typography.titleLarge)
                     }
                 }
             }
@@ -158,7 +166,12 @@ fun CadastroMedicamentoScreen(
         ) {
             estado.erro?.let { MensagemDeErro(it) }
 
-            Surface(color = MedSafeSuccessContainer, shape = RoundedCornerShape(16.dp)) {
+            if (estado.carregandoEdicao) {
+                Carregando()
+                return@Column
+            }
+
+            if (!editando) Surface(color = MedSafeSuccessContainer, shape = RoundedCornerShape(16.dp)) {
                 Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = "Remédio da Farmácia Popular?",

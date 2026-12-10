@@ -34,8 +34,10 @@ class RemediosViewModel(
         viewModelScope.launch {
             _estado.update { it.copy(carregando = it.medicamentos.isEmpty(), erro = null) }
             when (val resultado = repositorio.medicamentos()) {
-                is Resultado.Sucesso -> _estado.update {
-                    it.copy(carregando = false, medicamentos = ordenados(resultado.dados))
+                is Resultado.Sucesso -> {
+                    // Depois de editar horarios (em outra tela), os avisos do celular precisam acompanhar.
+                    reagendarAvisos(resultado.dados)
+                    _estado.update { it.copy(carregando = false, medicamentos = ordenados(resultado.dados)) }
                 }
                 is Resultado.Erro -> _estado.update { it.copy(carregando = false, erro = resultado.mensagem) }
             }
