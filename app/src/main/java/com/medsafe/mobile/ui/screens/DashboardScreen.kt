@@ -212,13 +212,26 @@ fun DashboardScreen(
                             modifier = Modifier.semantics { heading() },
                         )
                     }
+                    val farmaciaDoPedido = estado.farmaciaPreferida
+                    if (estado.estoqueBaixo.size >= 2 && farmaciaDoPedido != null) {
+                        item {
+                            Button(
+                                onClick = { contexto.abrirWhatsApp(Estoque.linkDoPedido(farmaciaDoPedido, estado.estoqueBaixo)) },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics {
+                                    contentDescription = "Pedir todos os medicamentos em falta na ${farmaciaDoPedido.nome} pelo WhatsApp"
+                                },
+                            ) {
+                                Text("Pedir todos na ${farmaciaDoPedido.nome} (WhatsApp)", style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                    }
                     items(estado.estoqueBaixo, key = { "estoque-${it.id}" }) { medicamento ->
                         CartaoDeEstoqueBaixo(
                             medicamento = medicamento,
                             farmaciaPreferida = estado.farmaciaPreferida,
                             repondo = estado.reposicaoEmAndamento == medicamento.id,
                             aoPedirNoWhatsApp = { farmacia ->
-                                contexto.abrirWhatsApp(Estoque.linkDoPedido(farmacia, medicamento.nome))
+                                contexto.abrirWhatsApp(Estoque.linkDoPedido(farmacia, listOf(medicamento)))
                             },
                             aoCadastrarFarmacia = { aoNavegar(DestinoPrincipal.CONTATOS) },
                             aoRepor = { medicamentoParaRepor = medicamento },
