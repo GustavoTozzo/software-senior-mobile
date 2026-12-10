@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -91,7 +92,7 @@ fun CadastroMedicamentoScreen(
     if (escaneando) {
         BarcodeScannerScreen(
             aoLerCodigo = { codigo ->
-                viewModel.alterarCodigoBarras(codigo)
+                viewModel.lerCodigoBarras(codigo)
                 escaneando = false
             },
             aoFechar = { escaneando = false },
@@ -157,6 +158,23 @@ fun CadastroMedicamentoScreen(
         ) {
             estado.erro?.let { MensagemDeErro(it) }
 
+            Surface(color = MedSafeSuccessContainer, shape = RoundedCornerShape(16.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Remédio da Farmácia Popular?",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = MedSafeOnSuccessContainer,
+                    )
+                    Text(
+                        text = "Basta escanear o código de barras da caixa: o app preenche o nome e a quantidade. " +
+                            "Você só escolhe os horários e confere a quantidade.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MedSafeOnSuccessContainer,
+                    )
+                }
+            }
+
             CampoDeTexto(
                 rotulo = "Nome do medicamento",
                 valor = estado.nome,
@@ -190,6 +208,24 @@ fun CadastroMedicamentoScreen(
                         text = "Escanear código de barras",
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+                if (estado.consultandoCatalogo) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
+                        Text(
+                            text = "Procurando na lista...",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 12.dp),
+                        )
+                    }
+                }
+                estado.avisoDoCatalogo?.let { aviso ->
+                    Text(
+                        text = aviso,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (estado.catalogoEncontrou) MedSafeOnSuccessContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

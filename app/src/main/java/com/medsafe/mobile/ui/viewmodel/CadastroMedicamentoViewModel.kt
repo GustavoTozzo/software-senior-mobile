@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.medsafe.mobile.data.MedSafeRepository
 import com.medsafe.mobile.data.Resultado
+import com.medsafe.mobile.model.Catalogo
 import com.medsafe.mobile.model.FarmaciaPopular
+import com.medsafe.mobile.model.Telefones
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +30,10 @@ data class CadastroUiState(
     val farmaciaPopular: Boolean = false,
     val ultimaRetirada: LocalDate = LocalDate.now(),
     val prazoEmDias: Int = FarmaciaPopular.PRAZOS_EM_DIAS.first(),
+    /** Consulta ao catalogo (lista da Farmacia Popular) em andamento, e o aviso do resultado. */
+    val consultandoCatalogo: Boolean = false,
+    val avisoDoCatalogo: String? = null,
+    val catalogoEncontrou: Boolean = false,
     val salvando: Boolean = false,
     val erro: String? = null,
     val errosPorCampo: Map<String, String> = emptyMap(),
@@ -41,7 +47,48 @@ class CadastroMedicamentoViewModel(private val repositorio: MedSafeRepository) :
 
     fun alterarNome(nome: String) = _estado.update { it.copy(nome = nome, errosPorCampo = it.errosPorCampo - "nomeComercial") }
 
-    fun alterarCodigoBarras(codigo: String) = _estado.update { it.copy(codigoBarras = codigo.trim()) }
+    /** Codigo digitado: ao completar os 13 digitos de um EAN-13, ja procura no catalogo. */
+    fun alterarCodigoBarras(codigo: String) {
+        val limpo = codigo.trim()
+        _estado.update { it.copy(codigoBarras = limpo, avisoDoCatalogo = null, catalogoEncontrou = false) }
+        if (Telefones.apenasDigitos(limpo).length == 13) consultarCatalogo(limpo)
+    }
+
+    /** Codigo lido pela camera: preenche o campo e ja procura no catalogo. */
+    fun lerCodigoBarras(codigo: String) {
+        val limpo = codigo.trim()
+        _estado.update { it.copy(codigoBarras = limpo, avisoDoCatalogo = null, catalogoEncontrou = false) }
+        if (Catalogo.podeConsultar(limpo)) consultarCatalogo(limpo)
+    }
+
+    /** Se o remedio esta no catalogo, preenche o nome e a quantidade da caixa; o resto continua com a pessoa. */
+    private fun consultarCatalogo(codigo: String) {
+        viewModelScope.launch {
+            _estado.update { it.copy(consultandoCatalogo = true) }
+            val resultado = repositorio.consultarCatalogo(codigo)
+            _estado.update { atual ->
+                when {
+                    // A pessoa mudou o codigo enquanto a consulta rodava: o resultado ficou velho.
+                    atual.codigoBarras != codigo -> atual.copy(consultandoCatalogo = false)
+                    resultado is Resultado.Sucesso && resultado.dados != null -> {
+                        val item = resultado.dados
+                        atual.copy(
+                            consultandoCatalogo = false,
+                            nome = item.nomeParaCadastro,
+                            quantidade = item.quantidadeNaCaixa ?: atual.quantidade,
+                            avisoDoCatalogo = Catalogo.avisoDoItem(item),
+                            catalogoEncontrou = true,
+                            errosPorCampo = atual.errosPorCampo - "nomeComercial",
+                        )
+                    }
+                    resultado is Resultado.Sucesso ->
+                        atual.copy(consultandoCatalogo = false, avisoDoCatalogo = Catalogo.AVISO_NAO_ENCONTRADO, catalogoEncontrou = false)
+                    else ->
+                        atual.copy(consultandoCatalogo = false, avisoDoCatalogo = Catalogo.AVISO_FALHA, catalogoEncontrou = false)
+                }
+            }
+        }
+    }
 
     fun aumentarQuantidade() = _estado.update { it.copy(quantidade = it.quantidade + 1) }
 
