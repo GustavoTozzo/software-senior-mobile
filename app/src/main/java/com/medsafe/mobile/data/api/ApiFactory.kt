@@ -26,8 +26,11 @@ object ApiFactory {
 
         val cliente = OkHttpClient.Builder()
             .addInterceptor(autenticacao)
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
+            // Folgados de proposito: no plano gratuito o servidor "dorme" e a primeira chamada depois disso
+            // pode levar mais de 2 minutos enquanto ele acorda.
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(150, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
             .apply {
                 if (BuildConfig.DEBUG) {
                     // BASIC registra so metodo/URL/status, sem corpos: senha e token nao vao para o logcat.

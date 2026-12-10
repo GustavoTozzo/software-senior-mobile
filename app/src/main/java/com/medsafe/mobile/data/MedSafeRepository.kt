@@ -25,6 +25,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
 import retrofit2.Response
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -167,23 +168,19 @@ class MedSafeRepository(
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: SocketTimeoutException) {
+            Resultado.Erro(MensagensDeErro.DEMORA)
         } catch (e: IOException) {
-            Resultado.Erro("Sem conexão com o servidor. Verifique a internet e tente novamente.")
+            Resultado.Erro(MensagensDeErro.SEM_CONEXAO)
         } catch (e: Exception) {
-            Resultado.Erro("Algo deu errado. Tente novamente.")
+            Resultado.Erro(MensagensDeErro.ALGO_DEU_ERRADO)
         }
     }
 
     private fun erroDaResposta(codigo: Int, corpo: String?): Resultado.Erro {
         val erroApi = runCatching { gson.fromJson(corpo, ErroApiResponse::class.java) }.getOrNull()
         val camposInvalidos = erroApi?.fieldErrors.orEmpty()
-        val mensagemPadrao = when {
-            codigo == 401 -> "Sessão expirada. Entre novamente."
-            codigo == 403 -> "Você não tem permissão para fazer isso."
-            codigo == 404 -> "Não encontramos o que você procurou."
-            codigo >= 500 -> "O servidor está com problemas. Tente novamente em instantes."
-            else -> "Não foi possível concluir. Verifique os dados e tente novamente."
-        }
+        val mensagemPadrao = MensagensDeErro.doCodigoHttp(codigo)
         val mensagem = when {
             camposInvalidos.isNotEmpty() -> "Confira os dados informados: " + camposInvalidos.values.joinToString("; ")
             !erroApi?.message.isNullOrBlank() -> erroApi?.message ?: mensagemPadrao
